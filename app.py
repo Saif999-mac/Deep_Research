@@ -6,8 +6,7 @@ from dotenv import load_dotenv
 from research_manager import ResearchManager
 from styles import CSS, JS, EXAMPLES, HEADER_HTML
 
-# Do not overwrite Render's environment variables
-load_dotenv(override=False)
+load_dotenv(override=True)
 
 
 async def run(query: str):
