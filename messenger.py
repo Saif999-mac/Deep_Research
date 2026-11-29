@@ -3,7 +3,7 @@ import requests
 import os
 import smtplib
 from email.message import EmailMessage
-load_dotenv(override=True)
+load_dotenv()
 
 
 EMAIL_ADDRESS = os.getenv("EMAIL_ADDRESS")
