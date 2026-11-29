@@ -1,59 +1,61 @@
 
-from agents import Agent, function_tool
+import markdown
 from messenger import send_email, push
 import os
-import traceback
 from dotenv import load_dotenv
-
-from models import email_model, email_model_settings
 
 load_dotenv()
 
 USE_EMAIL = os.getenv("USE_EMAIL", "true").lower() == "true"
 
 
-@function_tool
-def send_email_tool(
-    subject: str,
-    text_body: str,
-    html_body: str
-) -> str:
-    """Send an email with the given subject and body."""
+def send_email_tool(report: str) -> str:
+    """Send the complete Markdown research report."""
 
-    try:
-        print("EMAIL TOOL STARTED")
-        print("USE_EMAIL:", USE_EMAIL)
-        print("Subject:", subject)
+    if not report or not report.strip():
+        raise ValueError("Research report is empty.")
 
-        if USE_EMAIL:
-            result = send_email(subject, text_body, html_body)
-            print("SEND EMAIL RESULT:", result)
-        else:
-            result = push(f"Subject: {subject}\n\n{text_body}")
-            print("PUSH RESULT:", result)
+    print("ORIGINAL REPORT LENGTH:", len(report))
 
-        return "Email sending function completed successfully."
+    # Convert Markdown into HTML
+    html_content = markdown.markdown(
+        report,
+        extensions=[
+            "tables",
+            "fenced_code",
+            "toc"
+        ]
+    )
 
-    except Exception as e:
-        print("EMAIL SENDING FAILED")
-        traceback.print_exc()
+    html_body = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta charset="UTF-8">
+    </head>
+    <body style="
+        font-family: Arial, sans-serif;
+        line-height: 1.7;
+        color: #333333;
+        max-width: 850px;
+        margin: auto;
+        padding: 25px;
+    ">
+        {html_content}
+    </body>
+    </html>
+    """
 
-        raise RuntimeError(
-            f"Email sending failed: {type(e).__name__}: {e}"
-        ) from e
+    subject = "Your Deep Research Report"
 
+    if USE_EMAIL:
+        result = send_email(
+            subject,
+            report,
+            html_body
+        )
+        print("EMAIL RESULT:", result)
+    else:
+        push(f"{subject}\n\n{report}")
 
-INSTRUCTIONS = """
-You are provided with a detailed report.
-
-Use your tool to send an email, converting the report into
-a clean, well-presented HTML email with an appropriate subject line.
-"""
-
-email_agent = Agent(
-    name="Email Agent",
-    instructions=INSTRUCTIONS,
-    tools=[send_email_tool],
-    model=email_model,
-    model_settings=email_model_settings
-)
+    return "Complete research report sent successfully."
